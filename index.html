@@ -95,11 +95,11 @@
 
     loadHtmlFiles();
   </script>
-  <audio id="bgm" loop preload="auto">
+ <audio id="bgm" loop preload="auto">
   <source src="bgm.m4a" type="audio/mp4">
 </audio>
 
-<button id="music-toggle" type="button" style="position: fixed; bottom: 20px; right: 20px; z-index: 9999; padding: 10px 16px; border-radius: 999px; border: none; background: rgba(0, 0, 0, 0.75); color: #fff; font-size: 14px; cursor: pointer;">
+<button id="music-toggle" type="button" style="position: fixed; bottom: 20px; right: 20px; z-index: 9999; padding: 10px 16px; border-radius: 999px; border: none; background: rgba(0, 0, 0, 0.8); color: #fff; font-size: 14px; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.3);">
   🔇 음악 켜기
 </button>
 
@@ -115,6 +115,7 @@
 
   async function startMusic() {
     try {
+      bgm.muted = false;
       await bgm.play();
       setPlayingState(true);
       return true;
@@ -124,21 +125,26 @@
     }
   }
 
-  window.addEventListener('DOMContentLoaded', async () => {
-    const autoStarted = await startMusic();
-    if (!autoStarted) {
-      const unlockOnce = async () => {
-        if (!playing) {
-          await startMusic();
-        }
-      };
-      document.addEventListener('pointerdown', unlockOnce, { once: true });
-      document.addEventListener('keydown', unlockOnce, { once: true });
+  async function unlockOnInteraction() {
+    if (playing) return;
+    const ok = await startMusic();
+    if (ok) {
+      document.removeEventListener('pointerdown', unlockOnInteraction);
+      document.removeEventListener('click', unlockOnInteraction);
+      document.removeEventListener('keydown', unlockOnInteraction);
     }
+  }
+
+  window.addEventListener('DOMContentLoaded', async () => {
+    await startMusic();
+    document.addEventListener('pointerdown', unlockOnInteraction);
+    document.addEventListener('click', unlockOnInteraction);
+    document.addEventListener('keydown', unlockOnInteraction);
   });
 
   toggleBtn.addEventListener('click', async (event) => {
     event.stopPropagation();
+    event.preventDefault();
     if (playing) {
       bgm.pause();
       setPlayingState(false);
