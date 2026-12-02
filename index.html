@@ -95,5 +95,57 @@
 
     loadHtmlFiles();
   </script>
+  <audio id="bgm" loop preload="auto">
+  <source src="bgm.mp3" type="audio/mpeg">
+</audio>
+
+<button id="music-toggle" type="button" style="position: fixed; bottom: 20px; right: 20px; z-index: 9999; padding: 10px 16px; border-radius: 999px; border: none; background: rgba(0, 0, 0, 0.75); color: #fff; font-size: 14px; cursor: pointer;">
+  🔇 음악 켜기
+</button>
+
+<script>
+  const bgm = document.getElementById('bgm');
+  const toggleBtn = document.getElementById('music-toggle');
+  let playing = false;
+
+  function setPlayingState(state) {
+    playing = state;
+    toggleBtn.textContent = playing ? '🔊 음악 끄기' : '🔇 음악 켜기';
+  }
+
+  async function startMusic() {
+    try {
+      await bgm.play();
+      setPlayingState(true);
+      return true;
+    } catch (e) {
+      setPlayingState(false);
+      return false;
+    }
+  }
+
+  window.addEventListener('DOMContentLoaded', async () => {
+    const autoStarted = await startMusic();
+    if (!autoStarted) {
+      const unlockOnce = async () => {
+        if (!playing) {
+          await startMusic();
+        }
+      };
+      document.addEventListener('pointerdown', unlockOnce, { once: true });
+      document.addEventListener('keydown', unlockOnce, { once: true });
+    }
+  });
+
+  toggleBtn.addEventListener('click', async (event) => {
+    event.stopPropagation();
+    if (playing) {
+      bgm.pause();
+      setPlayingState(false);
+    } else {
+      await startMusic();
+    }
+  });
+</script>
 </body>
 </html>
