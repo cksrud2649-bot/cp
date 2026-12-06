@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>쿠팡 FC 인력계획 최적화 - 60초 모션 이펙트</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#000;overflow:hidden;font-family:'Noto Sans KR','Malgun Gothic',sans-serif;color:#E8F1FF}
+#stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:0 0;background:linear-gradient(160deg,#060B16,#0D172A);overflow:hidden}
+#pc{position:absolute;inset:0}#floor{position:absolute;left:-600px;right:-600px;bottom:-80px;height:620px;transform:perspective(520px) rotateX(62deg);transform-origin:50% 100%;background-image:linear-gradient(rgba(255,107,0,.35) 2px,transparent 2px),linear-gradient(90deg,rgba(0,229,255,.35) 2px,transparent 2px);background-size:90px 90px;-webkit-mask-image:linear-gradient(transparent,#000 70%);mask-image:linear-gradient(transparent,#000 70%)}#glow{position:absolute;inset:0;background:radial-gradient(900px 420px at 50% 100%,rgba(255,107,0,.22),transparent 70%),radial-gradient(700px 400px at 85% 10%,rgba(0,229,255,.14),transparent 70%)}#grid{position:absolute;inset:0;background-image:linear-gradient(rgba(0,229,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(0,229,255,.06) 1px,transparent 1px);background-size:60px 60px}
+.g{position:absolute;background:rgba(255,255,255,.06);backdrop-filter:blur(12px);border:1px solid rgba(0,229,255,.28);border-radius:22px;box-shadow:0 0 36px rgba(0,229,255,.08);padding:28px}
+.sc{position:absolute;inset:0;display:none}
+.mono{font-family:'JetBrains Mono',monospace}
+h2{font-size:30px;font-weight:700;color:#00E5FF;margin-bottom:14px}
+#ttl{position:absolute;left:90px;top:44px;font-size:50px;font-weight:900}
+#ttl small{display:block;font-size:22px;font-weight:400;color:#FF6B00;margin-bottom:4px}
+#aud{position:absolute;right:70px;top:36px;font-size:16px;text-align:right;line-height:1.7;color:#9FB3D1}
+#aud label{cursor:pointer;border:1px solid #2b4466;border-radius:8px;padding:2px 10px;margin-left:8px}#aud input[type=file]{display:none}
+#vn{color:#00E5FF}
+.big{font-family:'JetBrains Mono';font-weight:700;color:#FF6B00}
+.badge{display:inline-block;padding:12px 22px;border-radius:12px;border:1px solid #FF3B5C;background:rgba(255,59,92,.14);font-size:28px;font-weight:700;margin:8px 10px 0 0}
+.warn{background:#FF3B5C;color:#fff;font-size:32px;font-weight:900;padding:10px 24px;border-radius:12px;display:inline-block;margin-top:26px}
+.bars{display:flex;align-items:flex-end;justify-content:center;gap:70px;height:260px;border-bottom:2px solid #5a7090;margin-top:20px}
+.bar{width:170px;border-radius:12px 12px 0 0;text-align:center;padding-top:10px;font:700 30px 'JetBrains Mono';color:#06101f;overflow:hidden}
+.cap{display:flex;justify-content:center;gap:70px;margin-top:12px;font-size:22px;font-weight:700;text-align:center}.cap div{width:170px}
+.ins{font-size:26px;line-height:1.5}.ins b{color:#FF6B00}
+.chip{display:inline-block;padding:10px 20px;margin:6px;border-radius:30px;border:1px solid #2b4466;font-size:24px;transition:.25s}
+.hl{background:rgba(255,107,0,.28)!important;border-color:#FF6B00!important;color:#fff;text-shadow:0 0 18px #FF6B00}
+.fm{font:700 84px 'JetBrains Mono';display:flex;align-items:center;justify-content:center;gap:18px;height:100%}
+.fm b{padding:0 8px;border-radius:10px;transition:.25s;font-weight:700}.fr{display:inline-flex;flex-direction:column;align-items:center}
+.nu{border-bottom:5px solid #00E5FF;padding:0 14px 8px}.de{padding:8px 14px 0}.fm sub{font-size:36px}
+.trk{height:34px;border-radius:17px;background:rgba(255,255,255,.1);overflow:hidden;margin:10px 0}.fl{height:100%;border-radius:17px}
+.kpi{font-size:26px;line-height:1.5}.kpi .big{font-size:76px;display:block}
+.row{display:flex;align-items:center;gap:16px;font-size:24px;margin:12px 0}.row i{display:block;height:30px;border-radius:15px;background:#00E5FF}
+#sub{position:absolute;left:160px;top:800px;width:1600px;min-height:104px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:37px;font-weight:700;line-height:1.4;padding:14px 30px;background:rgba(0,0,0,.45);border-radius:16px;word-break:keep-all}
+#dock{position:absolute;left:90px;top:930px;width:1740px;height:120px;padding:12px 24px;display:flex;flex-direction:column;gap:10px;border-radius:20px}
+#dock .r{display:flex;align-items:center;gap:12px}
+button{font:700 19px 'Noto Sans KR';color:#E8F1FF;background:rgba(255,255,255,.08);border:1px solid #2b4466;border-radius:10px;padding:7px 16px;cursor:pointer}
+button:hover,button.on{background:#FF6B00;border-color:#FF6B00;color:#fff}
+#rng{flex:1;accent-color:#FF6B00;height:8px}#tc{font:700 22px 'JetBrains Mono';min-width:150px;text-align:center}
+#dock label{font-size:19px;cursor:pointer;white-space:nowrap}#dock input[type=checkbox]{accent-color:#FF6B00;width:18px;height:18px;vertical-align:-3px;margin-right:6px}
+#ov{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(6,11,22,.55);font-size:44px;font-weight:900;cursor:pointer;z-index:9}#ov span{border:2px solid #FF6B00;border-radius:60px;padding:18px 54px;box-shadow:0 0 50px rgba(255,107,0,.5)}
+@keyframes pl{0%{r:12;opacity:.9}100%{r:44;opacity:0}}.pu{fill:none;stroke:#FF6B00;stroke-width:3;animation:pl 1.6s infinite}
+
+/* polish */
+.g{background:linear-gradient(145deg,rgba(255,255,255,.10),rgba(255,255,255,.03));border:1px solid rgba(255,255,255,.11);border-radius:26px;box-shadow:0 24px 60px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.14),0 0 44px rgba(0,229,255,.06)}
+.g::before{content:"";position:absolute;left:44px;right:44px;top:0;height:2px;background:linear-gradient(90deg,transparent,rgba(0,229,255,.75),rgba(255,107,0,.6),transparent);border-radius:2px;opacity:.8}
+h2{letter-spacing:-.01em;font-weight:700;text-shadow:0 0 22px rgba(0,229,255,.35)}
+#ttl{letter-spacing:-.025em;text-shadow:0 4px 30px rgba(0,0,0,.5)}
+#ttl small{display:inline-block;font-size:19px;font-weight:700;letter-spacing:.02em;padding:4px 16px;margin-bottom:12px;border:1px solid rgba(255,107,0,.55);border-radius:20px;background:rgba(255,107,0,.12)}
+.badge{border-radius:14px;background:linear-gradient(135deg,rgba(255,59,92,.22),rgba(255,59,92,.08));box-shadow:0 6px 24px rgba(255,59,92,.18)}
+.warn{box-shadow:0 10px 34px rgba(255,59,92,.38);letter-spacing:-.01em}
+.chip{background:rgba(255,255,255,.05);backdrop-filter:blur(6px)}
+.big{text-shadow:0 0 34px rgba(255,107,0,.35)}
+#sub{background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.03));backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.12);border-radius:20px;box-shadow:0 14px 44px rgba(0,0,0,.4);text-shadow:0 2px 14px rgba(0,0,0,.6);letter-spacing:-.01em}
+button{border-radius:999px;padding:7px 18px;transition:.2s;background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.16)}
+button:hover{transform:translateY(-1px);background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.3)}
+button.on{background:linear-gradient(135deg,#FF8A3D,#FF6B00);border-color:transparent;box-shadow:0 0 20px rgba(255,107,0,.5)}
+#rng{-webkit-appearance:none;appearance:none;height:6px;border-radius:3px;cursor:pointer;background:linear-gradient(90deg,#FF6B00 var(--p,0%),rgba(255,255,255,.16) var(--p,0%))}
+#rng::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:#fff;border:4px solid #FF6B00;box-shadow:0 0 14px rgba(255,107,0,.8)}
+#rng::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:#fff;border:4px solid #FF6B00;box-shadow:0 0 14px rgba(255,107,0,.8)}
+#vg{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 55%,rgba(0,0,0,.5))}
+#pg{position:absolute;left:0;top:0;width:100%;height:5px;background:rgba(255,255,255,.08);z-index:5}#pg i{display:block;height:100%;width:0;background:linear-gradient(90deg,#00E5FF,#FF6B00);box-shadow:0 0 14px rgba(255,107,0,.7)}
+#ov{backdrop-filter:blur(8px)}#ov span{background:rgba(6,11,22,.55);letter-spacing:-.01em}
+#aud label{background:rgba(255,255,255,.05);transition:.2s}#aud label:hover{border-color:#FF6B00;color:#fff}
+</style></head><body>
+<div id="stage"><div id="grid"></div><div id="glow"></div><div id="floor"></div><canvas id="pc" width="1920" height="1080"></canvas><div id="vg"></div><div id="pg"><i></i></div>
+<div id="ttl"></div>
+<div id="aud">음성: <span id="vn">확인 중</span><br><label>내레이션 파일 업로드<input type="file" accept="audio/*" id="fn"></label><label>배경음악 파일 업로드<input type="file" accept="audio/*" id="fb"></label></div>
+
+<section class="sc">
+ <div class="g" data-s=".1" style="left:90px;top:170px;width:700px;height:270px">
+  <div data-s=".4" class="warn" style="margin-top:0">기존 방식의 한계</div><br>
+  <span data-s="1.5" class="badge">현장 관리자 경험 의존</span><br><span data-s="2.4" class="badge mono">고정 UPH = 38</span></div>
+ <div class="g" data-s="3.6" style="left:90px;top:470px;width:700px;height:290px">
+  <div style="font-size:28px;color:#9FB3D1">전체 분석 대상</div><div class="big" style="font-size:110px"><b data-n="2730" data-d="0" data-s="3.8">0</b><span style="font-size:40px;color:#fff"> FC-일</span></div><div style="font-size:30px">5개 센터 × 546일</div></div>
+ <div class="g" data-s="5" style="left:830px;top:170px;width:1000px;height:590px;padding:22px 30px"><h2>수요 급변기에 생긴 병목</h2>
+  <svg viewBox="0 0 940 440" width="940" font-family="Noto Sans KR" font-weight="700">
+   <line x1="0" y1="400" x2="940" y2="400" stroke="#5a7090" stroke-width="2"/>
+   <g data-s="5.8"><line x1="0" y1="250" x2="940" y2="250" stroke="#FF6B00" stroke-width="4" stroke-dasharray="14 10"/><text x="10" y="236" fill="#FF6B00" font-size="24">고정 UPH 38 기준 인력 (공급)</text></g>
+   <polygon data-s="8.3" points="445,250 470,200 500,130 560,70 650,85 740,60 830,80 940,65 940,250" fill="rgba(255,59,92,.45)"/>
+   <g data-s="7.4"><rect x="440" y="396" width="150" height="8" fill="#FFB400"/><text x="515" y="436" fill="#FFB400" font-size="24" text-anchor="middle">수요 급변기</text></g>
+   <path data-draw data-s="6.4" data-dur="3.2" pathLength="1" fill="none" stroke="#00E5FF" stroke-width="6" stroke-linecap="round" d="M0 300 L120 290 L240 296 L340 284 L420 268 C470 200 500 90 560 70 L650 85 L740 60 L830 80 L940 65"/>
+   <text data-s="6.4" x="10" y="330" fill="#00E5FF" font-size="24">수요 (주문 물량)</text>
+   <g data-s="8.8"><circle class="pu" cx="700" cy="150"/><rect x="590" y="128" width="220" height="44" rx="10" fill="#FF3B5C"/><text x="700" y="159" fill="#fff" font-size="26" text-anchor="middle">병목 발생</text></g>
+  </svg></div>
+</section>
+
+<section class="sc">
+ <div class="g" style="left:90px;top:170px;width:760px;height:590px;padding:22px 28px"><h2>물량 증가 vs 인원 증원</h2>
+  <svg viewBox="0 0 700 450" width="704" font-family="Noto Sans KR" font-weight="700">
+   <line x1="0" y1="410" x2="700" y2="410" stroke="#5a7090" stroke-width="2"/>
+   <g data-s=".4"><line x1="0" y1="330" x2="700" y2="330" stroke="#9FB3D1" stroke-width="2" stroke-dasharray="10 8"/><text x="8" y="352" fill="#9FB3D1" font-size="22">기준 100%</text></g>
+   <polygon data-s="3.2" points="330,280 416,217 480,100 560,92 640,90 640,268 560,270 480,272 416,290 330,312" fill="rgba(255,59,92,.45)"/>
+   <path data-draw data-s=".6" data-dur="2.4" pathLength="1" fill="none" stroke="#FF6B00" stroke-width="6" stroke-linecap="round" d="M0 330 L120 322 L240 310 L330 280 C400 200 440 120 480 100 L560 92 L640 90"/>
+   <path data-draw data-s="1.4" data-dur="2.4" pathLength="1" fill="none" stroke="#00E5FF" stroke-width="6" stroke-linecap="round" d="M0 330 L120 328 L240 322 L330 312 C400 300 440 280 480 272 L560 270 L640 268"/>
+   <text data-s="2.6" x="690" y="66" fill="#FF6B00" font-size="26" text-anchor="end">물량 지수 189% (+88.5%)</text>
+   <text data-s="3" x="690" y="310" fill="#00E5FF" font-size="26" text-anchor="end">계획인원 지수 123% (+23.4%)</text>
+   <g data-s="3.6"><circle class="pu" cx="560" cy="181"/><rect x="470" y="159" width="180" height="44" rx="10" fill="#FF3B5C"/><text x="560" y="190" fill="#fff" font-size="24" text-anchor="middle">증원 부족 격차</text></g>
+  </svg></div>
+ <div class="g" style="left:880px;top:170px;width:400px;height:590px;text-align:center"><h2>실제 SLA</h2>
+  <div style="position:relative;width:300px;height:300px;margin:30px auto 0"><svg viewBox="-110 -110 220 220" width="300"><circle r="90" pathLength="100" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="18"/><circle data-arc="80" data-s="3" transform="rotate(-90)" r="90" pathLength="100" fill="none" stroke="#FF3B5C" stroke-width="18" stroke-linecap="round"/></svg>
+  <div class="big" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:62px;color:#FF3B5C"><b data-n="80" data-d="1" data-s="3">0</b>%</div></div>
+  <div data-s="5" class="warn" style="font-size:26px;margin-top:20px">SLA 급락 경고</div></div>
+ <div class="g ins" data-s="6" style="left:1310px;top:170px;width:520px;height:280px"><h2>월요일</h2>주중 최고 물량 + 결근율 <b>8.52%</b></div>
+ <div class="g ins" data-s="8" style="left:1310px;top:480px;width:520px;height:280px"><h2>폭염일</h2>UPH <b>-3.915</b> 하락<br>결근율 <b>+3.11%p</b> 악화</div>
+</section>
+
+<section class="sc">
+ <div class="g" style="left:90px;top:170px;width:1000px;height:590px"><h2>물량 예측 모델 비교 (MAPE, 낮을수록 우수)</h2>
+  <svg viewBox="0 0 940 220" width="944"><path id="wv" data-draw data-s=".4" pathLength="1" fill="none" stroke="#00E5FF" stroke-width="5"/></svg>
+  <div class="row" data-s="3"><span style="width:340px;color:#FFB400;font-weight:900;text-shadow:0 0 14px #FF6B00">⭐ Fourier Log-OLS (k=1)</span><i data-w="57.5" style="background:#FF6B00"></i><b class="mono" style="color:#FF6B00">5.75%</b></div>
+  <div class="row" data-s="4"><span style="width:340px">LightGBM</span><i data-w="72.8"></i><b class="mono">7.28%</b></div>
+  <div class="row" data-s="5"><span style="width:340px">Month-Dummy</span><i data-w="76.1"></i><b class="mono">7.61%</b></div></div>
+ <div class="g" style="left:1130px;top:170px;width:700px;height:590px"><h2>생산성·결근율 OLS 파이프라인</h2>
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-top:20px">
+   <div><span class="chip" data-s="5.5">기상</span><br><span class="chip" data-s="6.3">평균 근속</span><br><span class="chip" data-s="7.1">단기근로자 비중</span></div>
+   <div data-s="7.8" style="font-size:50px;color:#FF6B00">▶</div>
+   <div data-s="8.2" class="mono" style="border:2px solid #FF6B00;border-radius:16px;padding:22px 20px;font-size:36px;font-weight:700">OLS</div>
+   <div data-s="8.8" style="font-size:50px;color:#FF6B00">▶</div>
+   <div><span class="chip hl" data-s="9.2">예측 UPH</span><br><span class="chip hl" data-s="9.8">예측 결근율</span></div></div>
+  <div data-s="10.2" style="margin-top:44px;font-size:26px;line-height:1.5">단기근로자 비중 <b style="color:#FF6B00">+10%p</b> 시<br>UPH <b style="color:#FF3B5C">-0.580</b></div></div>
+</section>
+
+<section class="sc">
+ <div class="g" style="left:160px;top:190px;width:1600px;height:330px" data-s=".3"><div class="fm"><span>N<sub>fc,t</sub> =</span><b data-hl="9,12.1" style="font-size:130px">⌈</b>
+  <span class="fr"><span class="nu"><b data-hl="1,3">Q̂</b>×<b data-hl="3,4.6">B</b></span><span class="de"><b data-hl="4.6,6.2">UPĤ</b>×<b data-hl="6.2,7.8">H</b>×(1−<b data-hl="7.8,9">Â</b>)</span></span><b data-hl="9,12.1" style="font-size:130px">⌉</b></div></div>
+ <div style="position:absolute;left:160px;top:570px;width:1600px;text-align:center">
+  <span class="chip" data-s="1" data-hl="1,3">Q̂ : 예측물량</span><span class="chip" data-s="3" data-hl="3,4.6">B : 안전배수</span><span class="chip" data-s="4.6" data-hl="4.6,6.2">UPĤ : 예측생산성</span><br>
+  <span class="chip" data-s="6.2" data-hl="6.2,7.8">H : 근무시간</span><span class="chip" data-s="7.8" data-hl="7.8,9">Â : 예측결근율</span><span class="chip" data-s="9" data-hl="9,12.1">ceil : 정수 올림</span></div>
+</section>
+
+<section class="sc">
+ <div class="g" style="left:90px;top:170px;width:1740px;height:250px;padding:0">
+  <div data-s=".2" style="position:absolute;left:60px;top:28px;font-size:60px;font-weight:700;color:rgba(255,59,92,.88)"><span style="position:relative;display:inline-block">79~82건 미달 발생<i data-strike style="position:absolute;left:-8px;top:54%;height:7px;width:0;background:#fff;border-radius:4px;box-shadow:0 0 12px rgba(255,255,255,.7)"></i></span></div>
+  <div data-s="1.7" style="position:absolute;left:60px;top:132px;font-size:60px;font-weight:700;color:rgba(0,230,118,.88)">모든 FC-일 99% 이상 제약 <span style="font-size:34px;color:#E8F1FF">(미달 0건 달성)</span></div></div>
+ <div class="g kpi" data-s="3.2" style="left:90px;top:440px;width:540px;height:340px;line-height:1.2"><span style="font-size:60px;font-weight:700;color:rgba(0,229,255,.88)">B안 <span style="font-size:26px;font-weight:400">(평시 8.5h · 성수기 8.0h)</span></span><span class="big" style="color:rgba(255,107,0,.88);font-weight:500"><b data-n="240.4" data-d="1" data-s="3.2">0</b>명</span>A안 254.1명 대비 <b style="font-size:64px;font-weight:700;color:rgba(0,230,118,.88)">-5.38%</b></div>
+ <div class="g kpi" data-s="5.8" style="left:690px;top:440px;width:540px;height:340px"><span style="color:rgba(0,229,255,.88)">프로모션 주간 일평균 증원</span><span class="big" style="color:rgba(255,107,0,.88);font-weight:500">+<b data-n="107.5" data-d="1" data-s="5.8">0</b>명</span>FC_이천 <b style="color:rgba(255,107,0,.88)">+164.1명</b></div>
+ <div class="g kpi" data-s="8.6" style="left:1290px;top:440px;width:540px;height:340px;background:rgba(255,107,0,.72);border-color:rgba(255,107,0,.85);display:flex;align-items:center;font-size:44px;font-weight:700;line-height:1.35">주요 거점 파일럿 검증 후 단계적 확대</div>
+</section>
+
+<div id="sub"></div>
+<div id="dock" class="g"><div class="r" id="sb"></div>
+ <div class="r"><button id="bp">▶ 시작</button><button id="bz">❚❚ 일시정지</button><button id="bs">■ 종료</button>
+ <input type="range" id="rng" min="0" max="6000" value="0"><span id="tc">00:00 / 01:00</span>
+ <label><input type="checkbox" id="cn" checked>여성 내레이션</label><label><input type="checkbox" id="cb" checked>배경음악</label></div></div>
+<div id="ov"><span>▶ 클릭하여 시작</span></div>
+</div>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const S=[
+{t:'쿠팡 FC 인력계획 최적화 — 문제 정의',b:'S1. 문제 정의 (0:00)',x:'쿠팡 인력 배치 문제로 5개 센터가 경험과 고정 UPH 38에 의존해 인력을 짜면서, 수요 급변기에 병목이 생겼습니다.',p:'쿠팡 인력 배치 문제로 다섯개 센터가 경험과 고정 UPH 삼십팔에 의존해 인력을 짜면서, 수요 급변기에 병목이 생겼습니다.'},
+{t:'현장 병목 진단 — 성수기·요일·폭염의 삼중 압박',b:'S2. 병목 진단 (0:12)',x:'성수기 물량은 1.89배 뛰는데 인원은 23.4%만 늘어 SLA가 80%로 떨어졌고, 월요일과 폭염일엔 결근과 생산성 저하가 겹쳤습니다.',p:'성수기 물량은 일점팔구 배 뛰는데 인원은 23.4%만 늘어 SLA가 80%로 떨어졌고, 월요일과 폭염일엔 결근과 생산성 저하가 겹쳤습니다.'},
+{r:1.03,t:'솔루션 ① 데이터 기반 수요·생산성·결근율 예측',b:'S3. 예측 모형 (0:24)',x:'푸리에 로그 회귀로 물량을 5.75% 오차율로 예측하고, 기상·숙련도·단기비중을 반영해 예상 생산성과 결근율을 추정했습니다.',p:'첫번째 솔루션. 푸리에 로그 회귀로 물량을 5.75% 오차율로 예측하고, 기상·숙련도·단기비중을 반영해 예상 생산성과 결근율을 추정했습니다.'},
+{t:'솔루션 ② 센터별·일별 필요인원 정량 산정 공식',b:'S4. 산정 공식 (0:36)',x:'센터별, 일별 필요인원 정량 산정 공식으로 최적 인원을 산출합니다.',p:'두번째 솔루션. 센터별, 일별 필요인원 정량 산정 공식으로 최적 인원을 산출합니다.'},
+{t:'솔루션 ③ 모든 FC-일 99% 제약 및 B안 파일럿 권고',b:'S5. 정책·결론 (0:48)',x:'모든 FC-일 99% 기준을 적용해 B안 인력을 5.38% 줄이고 성수기 병목을 완화하며, 거점 파일럿 후 확대를 권고합니다.',p:'세번째 솔루션. 모든 FC-일 99% 기준을 적용해 B안 인력을 5.38% 줄이고 성수기 병목을 완화하며, 거점 파일럿 후 확대를 권고합니다.'}];
+const sc=$$('.sc');let t=0,playing=false,spoken=-1,lastN=0,fileN=0,fileB=0,sp,sk,seekT,prev=[true,true];
+const aN=new Audio(),aB=new Audio();aB.loop=true;
+S.forEach((s,i)=>{const b=document.createElement('button');b.textContent=s.b;b.onclick=()=>seek(i*12);$('#sb').append(b)});
+$('#wv').setAttribute('d',Array.from({length:120},(_,i)=>{const x=i/119,y=115-38*Math.sin(2*Math.PI*x)-22*Math.cos(4*Math.PI*x)-10*Math.sin(10*Math.PI*x)+(i>85?-18*(x-.7):0);return(i?'L':'M')+(x*940).toFixed(1)+' '+y.toFixed(1)}).join(''));
+const seg=(x,a,b)=>Math.max(0,Math.min(1,(x-a)/(b-a))),ez=x=>1-Math.pow(1-x,3);
+function fit(){const k=Math.min(innerWidth/1920,innerHeight/1080);$('#stage').style.transform=`translate(${-960*k}px,${-540*k}px) scale(${k})`}
+addEventListener('resize',fit);fit();
+const mm=v=>String(Math.floor(v/60)).padStart(2,'0')+':'+String(Math.floor(v%60)).padStart(2,'0');
+function render(){
+ const si=Math.min(4,Math.floor(t/12)),lt=t-si*12;
+ sc.forEach((e,i)=>e.style.display=i==si?'block':'none');
+ $('#grid').style.backgroundPosition=`0 ${(t*18)%60}px`;$('#floor').style.backgroundPosition=`0 ${(t*60)%90}px`;
+ $('#ttl').innerHTML=`<small>Scene ${si+1} / 5</small>${S[si].t}`;
+ $('#sub').textContent=S[si].x;
+ $$('#sb button').forEach((b,i)=>b.classList.toggle('on',i==si));
+ const root=sc[si];const fp=Math.min(1,lt/.6,si==4?1:(12-lt)/.5),fe=ez(Math.max(0,fp));root.style.opacity=fe;root.style.scale=.985+.015*fe;$('#pg i').style.width=(t/.6)+'%';$('#rng').style.setProperty('--p',(t/.6)+'%');
+ root.querySelectorAll('[data-s]').forEach(e=>{const s=+e.dataset.s;let p=ez(seg(lt,s,s+.8));if(e.dataset.e)p*=1-ez(seg(lt,+e.dataset.e,+e.dataset.e+.6));e.style.opacity=p;if(e.tagName!=='B')e.style.translate=`0 ${(1-p)*28}px`});
+ root.querySelectorAll('[data-n]').forEach(e=>{const s=+e.dataset.s,d=+e.dataset.d;e.textContent=(+e.dataset.n*ez(seg(lt,s,s+2))).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d})});
+ root.querySelectorAll('[data-bar]').forEach(e=>e.style.height=(+e.dataset.bar*ez(seg(lt,+e.dataset.s,+e.dataset.s+1.6)))+'px');
+ root.querySelectorAll('[data-arc]').forEach(e=>e.setAttribute('stroke-dasharray',(+e.dataset.arc*ez(seg(lt,+e.dataset.s,+e.dataset.s+2)))+' 100'));
+ root.querySelectorAll('[data-w]').forEach(e=>{const s=+e.parentNode.closest('[data-s]').dataset.s;e.style.width=(+e.dataset.w*ez(seg(lt,s+.3,s+2)))+'%'});
+ root.querySelectorAll('[data-strike]').forEach(e=>e.style.width=(116*ez(seg(lt,.9,1.6)))+'%');
+ root.querySelectorAll('[data-draw]').forEach(e=>{const a=+e.dataset.s,d=+e.dataset.dur||2.6;e.setAttribute('stroke-dasharray',ez(seg(lt,a,a+d))+' 1')});
+ root.querySelectorAll('[data-hl]').forEach(e=>{const [a,b]=e.dataset.hl.split(',').map(Number);e.classList.toggle('hl',lt>=a&&lt<b)});
+ $('#tc').textContent=mm(t)+' / 01:00';if(!sk)$('#rng').value=t*100;
+}
+function pick(){const v=speechSynthesis.getVoices(),ko=v.filter(x=>/^ko/i.test(x.lang)||/한국|Korean/i.test(x.name));
+ voice=v.find(x=>x.name==='Google 한국의 ★여성')||ko.find(x=>/Google/.test(x.name)&&/한국/.test(x.name)&&/★|여성|Female/.test(x.name))||ko.find(x=>/Google/.test(x.name))||ko.find(x=>!/Microsoft/.test(x.name)&&/Yuna|Sora|여성|Female/i.test(x.name))||ko[0]||null;
+ $('#vn').textContent=voice?voice.name:'한국어 음성 없음(기본값 사용)'}
+let voice=null;if('speechSynthesis' in window){pick();speechSynthesis.onvoiceschanged=pick}
+const est=s=>(s.match(/[가-힣]/g)||[]).length+(s.match(/[0-9]/g)||[]).length*1.2+(s.match(/[A-Za-z]/g)||[]).length*.5;
+function speak(i){spoken=i;if(!('speechSynthesis' in window))return;speechSynthesis.cancel();clearTimeout(sp);
+ sp=setTimeout(()=>{const x=S[i].p||S[i].x,u=new SpeechSynthesisUtterance(x);u.lang='ko-KR';if(voice)u.voice=voice;
+  u.rate=S[i].r||Math.min(1.6,Math.max(1,RA[i]||est(x)/(10.5*5.2)));const t0=performance.now();u.onend=()=>{const d=(performance.now()-t0)/1000;if(d>10.8&&!S[i].r)RA[i]=u.rate*d/10.5};u.pitch=1.06;speechSynthesis.speak(u)},150)}
+const RA={};let ac,mg,bt,step=0;const CH=[[57,60,64],[53,57,60],[48,52,55],[55,59,62]],fq=m=>440*2**((m-69)/12);
+function note(f,w,d,ty,v){const o=ac.createOscillator(),g=ac.createGain();o.type=ty;o.frequency.value=f;g.gain.setValueAtTime(0,w);g.gain.linearRampToValueAtTime(v,w+d*.3);g.gain.exponentialRampToValueAtTime(.0001,w+d);o.connect(g);g.connect(mg);o.start(w);o.stop(w+d+.05)}
+function tick(){const n=ac.currentTime+.05,c=CH[Math.floor(step/8)%4];if(step%8==0)c.forEach(k=>note(fq(k-12),n,4.6,'triangle',.05));note(fq(c[step%3]+12),n,1.3,'sine',.045);step++}
+function startSynth(){if(bt)return;ac=ac||new AudioContext();ac.resume();if(!mg){mg=ac.createGain();mg.connect(ac.destination)}mg.gain.cancelScheduledValues(ac.currentTime);mg.gain.setTargetAtTime(.7,ac.currentTime,.4);bt=setInterval(tick,500);tick()}
+function stopSynth(){if(!bt)return;mg.gain.setTargetAtTime(0,ac.currentTime,.15);clearInterval(bt);bt=0}
+function sync(){const si=Math.min(4,Math.floor(t/12)),nOn=$('#cn').checked,bOn=$('#cb').checked;
+ if(playing&&nOn){if(fileN){if('speechSynthesis' in window)speechSynthesis.cancel();if(Math.abs(aN.currentTime-t)>.4)aN.currentTime=t;aN.paused&&aN.play().catch(()=>{})}else{aN.pause();if(spoken!==si)speak(si)}}
+ else{aN.pause();clearTimeout(sp);if('speechSynthesis' in window)speechSynthesis.cancel();spoken=-1}
+ if(playing&&bOn){if(fileB){stopSynth();aB.paused&&aB.play().catch(()=>{})}else{aB.pause();startSynth()}}else{aB.pause();stopSynth()}}
+function play(){if(t>=60)t=0;playing=true;$('#ov').style.display='none';spoken=-1;if(fileN)aN.currentTime=t;sync();notifyParent()}
+function pause(){playing=false;sync();notifyParent()}
+function stop(){playing=false;t=0;spoken=-1;$('#ov').style.display='flex';sync();render();notifyParent()}
+function seek(v){t=Math.max(0,Math.min(60,v));spoken=-1;if(fileN)aN.currentTime=t;if(fileB)aB.currentTime=t%(aB.duration||1e9);render();clearTimeout(seekT);seekT=setTimeout(sync,220);notifyParent()}
+function setMuted(muted){const a=$('#cn'),b=$('#cb');if(muted){if(a.checked||b.checked){prev=[a.checked,b.checked];a.checked=b.checked=false}}else{a.checked=prev[0]||true;b.checked=prev[1]||true}spoken=-1;sync();notifyParent()}
+function notifyParent(){if(window.parent!==window){window.parent.postMessage({type:'motion-state',playing,t,scene:Math.min(4,Math.floor(t/12)),muted:!$('#cn').checked&&!$('#cb').checked},'*')}}
+addEventListener('message',e=>{const d=e.data;if(!d||d.type!=='motion-control')return;
+ if(d.action==='play')play();
+ else if(d.action==='pause')pause();
+ else if(d.action==='stop')stop();
+ else if(d.action==='seek')seek(+d.value||0);
+ else if(d.action==='mute')setMuted(true);
+ else if(d.action==='unmute')setMuted(false);
+ else if(d.action==='fit')fit();
+});
+$('#bp').onclick=play;$('#bz').onclick=pause;$('#bs').onclick=stop;$('#ov').onclick=play;
+$('#cn').onchange=()=>{spoken=-1;sync();notifyParent()};$('#cb').onchange=()=>{sync();notifyParent()};
+$('#rng').oninput=e=>{sk=1;seek(e.target.value/100)};$('#rng').onchange=()=>{sk=0};
+$('#fn').onchange=e=>{const f=e.target.files[0];if(f){aN.src=URL.createObjectURL(f);fileN=1;aN.currentTime=t;sync()}};
+$('#fb').onchange=e=>{const f=e.target.files[0];if(f){aB.src=URL.createObjectURL(f);fileB=1;sync()}};
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'&&e.target.type==='file')return;const k=e.key;
+ if(k===' '){e.preventDefault();document.activeElement.blur();playing?pause():play()}
+ else if(k==='ArrowLeft'){e.preventDefault();seek(t-5)}else if(k==='ArrowRight'){e.preventDefault();seek(t+5)}
+ else if(/^[1-5]$/.test(k))seek((+k-1)*12);
+ else if(/^m$/i.test(k)){const a=$('#cn'),b=$('#cb');setMuted(a.checked||b.checked)}
+ else if(/^f$/i.test(k)){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}});
+const cx=$('#pc').getContext('2d'),P=Array.from({length:110},(_,i)=>({x:Math.random()*1920,y:Math.random()*1080,vx:(Math.random()-.5)*.6,vy:-.2-Math.random()*.5,r:1+Math.random()*2.6,c:i%4?'0,229,255':'255,107,0'}));
+function parts(){cx.clearRect(0,0,1920,1080);for(const a of P){a.x+=a.vx;a.y+=a.vy;if(a.y<-10){a.y=1090;a.x=Math.random()*1920}if(a.x<0)a.x=1920;if(a.x>1920)a.x=0}
+ for(let i=0;i<P.length;i++){const a=P[i];cx.fillStyle=`rgba(${a.c},.85)`;cx.shadowColor=`rgb(${a.c})`;cx.shadowBlur=12;cx.beginPath();cx.arc(a.x,a.y,a.r,0,7);cx.fill();cx.shadowBlur=0;
+  for(let j=i+1;j<P.length;j++){const b=P[j],d=Math.hypot(a.x-b.x,a.y-b.y);if(d<150){cx.strokeStyle=`rgba(0,229,255,${.22*(1-d/150)})`;cx.beginPath();cx.moveTo(a.x,a.y);cx.lineTo(b.x,b.y);cx.stroke()}}}}
+let last=performance.now(),lastNotified=0;
+(function loop(n){const dt=(n-last)/1000;last=n;
+ if(playing){t+=Math.min(dt,.1);if(t>=60){t=60;playing=false;sync();notifyParent()}else if(!fileN&&$('#cn').checked&&Math.min(4,Math.floor(t/12))!==spoken)sync();
+  if(fileN&&playing&&Math.abs(aN.currentTime-t)>.6)aN.currentTime=t;
+  if(n-lastNotified>400){lastNotified=n;notifyParent()}}
+ parts();render();requestAnimationFrame(loop)})(last);
+</script></body></html>
