@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>콘텐츠 모음</title>
+  <title>콘텐츠 뷰어</title>
   <style>
     * {
       box-sizing: border-box;
@@ -20,33 +20,31 @@
       overflow: hidden;
     }
 
-    /* 왼쪽 목록 사이드바 */
     .sidebar {
-      width: 280px;
-      min-width: 280px;
+      width: 270px;
+      min-width: 270px;
       background-color: #111827;
       border-right: 1px solid #1e293b;
       display: flex;
       flex-direction: column;
-      padding: 24px 16px;
-      gap: 16px;
+      padding: 20px 14px;
+      gap: 14px;
     }
 
     .sidebar-header {
-      padding: 0 8px;
+      padding: 0 6px;
     }
 
     .sidebar-header h1 {
-      font-size: 18px;
+      font-size: 17px;
       font-weight: 700;
       color: #f8fafc;
-      margin-bottom: 6px;
+      margin-bottom: 4px;
     }
 
     .sidebar-header p {
       font-size: 12px;
       color: #94a3b8;
-      line-height: 1.4;
     }
 
     .nav-list {
@@ -54,7 +52,6 @@
       flex-direction: column;
       gap: 8px;
       overflow-y: auto;
-      flex: 1;
     }
 
     .nav-item {
@@ -62,7 +59,7 @@
       align-items: center;
       justify-content: space-between;
       width: 100%;
-      padding: 12px 14px;
+      padding: 11px 14px;
       background-color: #1e293b;
       border: 1px solid #334155;
       border-radius: 10px;
@@ -86,24 +83,10 @@
       font-weight: 600;
     }
 
-    .nav-item-title {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      padding-right: 8px;
-    }
-
-    .nav-item-arrow {
-      font-size: 12px;
-      opacity: 0.7;
-    }
-
-    /* 오른쪽 콘텐츠 뷰어 영역 */
     .viewer-container {
       flex: 1;
       height: 100vh;
       background-color: #0f172a;
-      position: relative;
     }
 
     iframe {
@@ -113,7 +96,6 @@
       display: block;
     }
 
-    /* 모바일 및 좁은 화면 대응 */
     @media (max-width: 768px) {
       body {
         flex-direction: column;
@@ -123,7 +105,7 @@
         width: 100%;
         min-width: 100%;
         height: auto;
-        padding: 12px 16px;
+        padding: 12px 14px;
         border-right: none;
         border-bottom: 1px solid #1e293b;
       }
@@ -135,17 +117,16 @@
       .nav-list {
         flex-direction: row;
         overflow-x: auto;
-        padding-bottom: 4px;
       }
 
       .nav-item {
         width: auto;
         white-space: nowrap;
-        padding: 8px 14px;
+        padding: 8px 12px;
       }
 
       .viewer-container {
-        height: calc(100vh - 96px);
+        height: calc(100vh - 90px);
       }
     }
   </style>
@@ -154,8 +135,8 @@
 
   <aside class="sidebar">
     <div class="sidebar-header">
-      <h1>업로드된 콘텐츠</h1>
-      <p>항목을 선택하면 오른쪽에서 바로 확인할 수 있습니다.</p>
+      <h1>콘텐츠 목록</h1>
+      <p>클릭하면 오른쪽 화면이 바뀝니다.</p>
     </div>
     <nav class="nav-list" id="navList"></nav>
   </aside>
@@ -165,18 +146,15 @@
   </main>
 
   <script>
-    // =========================================================
-    // [여기만 수정하면 됩니다] 새로운 HTML 파일을 올릴 때 아래 배열에 추가하세요.
-    // 맨 위에 있는 항목이 페이지 접속 시 가장 먼저 자동으로 열립니다.
-    // =========================================================
+    // 맨 위 항목이 접속 시 바로 열립니다.
     const CONTENT_ITEMS = [
-      {
-        title: "coupang-fc-motion-v2",
-        file: "coupang-fc-motion-v2.html"
-      },
       {
         title: "ebook",
         file: "ebook.html"
+      },
+      {
+        title: "coupang-fc-motion-v2",
+        file: "coupang-fc-motion-v2.html"
       }
     ];
 
@@ -202,3 +180,20 @@
         const button = document.createElement("button");
         button.type = "button";
         button.className = "nav-item";
+        button.innerHTML = `
+          <span>📄 ${item.title}</span>
+          <span>→</span>
+        `;
+        button.addEventListener("click", () => loadContent(index));
+        navList.appendChild(button);
+      });
+
+      if (CONTENT_ITEMS.length > 0) {
+        loadContent(0);
+      }
+    }
+
+    renderMenu();
+  </script>
+</body>
+</html>
