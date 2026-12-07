@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>쿠팡 FC 인력계획 최적화 — 데이터 기반 의사결정 대시보드</title>
+  <meta name="description" content="전국 5개 쿠팡 풀필먼트센터(FC) 2,730 FC-일 운영 데이터 기반 수요 예측, OLS 생산성·결근율 추정, 필요인원 시뮬레이션 및 B안 파일럿 권고 대시보드">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/variable/pretendardvariable.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Noto+Sans+KR:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- Sticky Top Navigation -->
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="#overview" class="brand">
+        <span class="brand-badge">PBL 1</span>
+        <span>쿠팡 FC 인력계획 최적화</span>
+      </a>
+      <button type="button" id="mobileNavToggle" class="mobile-toggle" aria-label="메뉴 열기">☰</button>
+      <nav id="navTabs" class="nav-tabs" aria-label="주요 섹션 이동">
+        <a href="#overview" class="nav-tab active">개요</a>
+        <a href="#eda" class="nav-tab">데이터 &amp; EDA</a>
+        <a href="#model" class="nav-tab">예측 &amp; 산정식</a>
+        <a href="#policy" class="nav-tab">정책 &amp; 프로모션</a>
+        <a href="#roadmap" class="nav-tab">실행 &amp; 한계</a>
+        <a href="#ebook" class="nav-tab">보고서ebook</a>
+        <a href="#motion" class="nav-tab">60초 모션 브리핑</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div id="reportView">
+    <!-- 1. Hero & Executive Summary -->
+    <section id="overview" class="hero">
+      <div class="container">
+        <div class="hero-kicker">한림대학교 경영학과 「AI 스마트워크」 · 전국 5개 FC (2025.01 ~ 2026.06) 백테스트 보고서</div>
+        <h1>경험·고정 UPH 38을 넘어,<br><span>모든 FC-일 99% 제약</span> 기반 정량 인력계획으로</h1>
+        <p class="hero-desc">
+          전국 5개 풀필먼트센터(광주·대구·부천·이천·천안)의 546일 일별 운영 데이터를 날짜 기준으로 엄격히 분할하고,
+          Fourier Log-OLS 물량 예측·다중선형회귀(OLS) 생산성/결근율 보정·사후 제약 최적화를 결합하여 B안(평시 8.5h · 성수기 8.0h) 파일럿을 제언합니다.
+        </p>
+        <div class="hero-actions">
+          <a href="#model" class="btn btn-primary">필요인원 시뮬레이터 실행</a>
+          <a href="#policy" class="btn btn-outline-light">프로모션 35 FC-일 계획표 보기</a>
+          <a href="#ebook" class="btn btn-outline-light">📖 보고서ebook</a>
+          <a href="#motion" class="btn btn-outline-light">▶ 60초 모션 브리핑</a>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">전체 분석 표본 (5개 FC × 546일)</div>
+            <div class="kpi-value mono"><span data-count="2730" data-dec="0">2,730</span> <span style="font-size:1rem;font-weight:600;">FC-일</span></div>
+            <div class="kpi-sub">Train 2,275행 (~2026.03) · Test 455행 (2026.04~06)</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">채택 예측 모형 (Fourier Log-OLS k=1)</div>
+            <div class="kpi-value accent-blue mono"><span data-count="5.75" data-dec="2" data-suffix="%">5.75%</span> <span style="font-size:1rem;font-weight:600;">MAPE</span></div>
+            <div class="kpi-sub">Train 3-Fold OOF 기준 (vs LightGBM 7.28%, Month-Dummy 7.61%)</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">B안 평균 계획인원 (A안 254.1명 대비)</div>
+            <div class="kpi-value accent-green mono"><span data-count="-5.38" data-dec="2" data-suffix="%">-5.38%</span> <span style="font-size:1rem;font-weight:600;">감축</span></div>
+            <div class="kpi-sub">240.4명 · 모든 FC-일 대리 SLA ≥ 99% (미달 0건, B=1.224769)</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">프로모션 주간 일평균 증원 (35 FC-일)</div>
+            <div class="kpi-value accent-amber mono"><span data-count="107.5" data-dec="1" data-prefix="+" data-suffix="명">+107.5명</span></div>
+            <div class="kpi-sub">기존 214.2명 → 321.6명 (최대 거점 FC_이천 +164.1명)</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="section-header reveal">
+          <span class="section-eyebrow">Executive Summary</span>
+          <h2 class="section-title">경영진 핵심 요약 및 해석상 필수 유의사항</h2>
+          <p class="section-lead">모든 시뮬레이션 수치는 2026년 4~6월 Test 구간(455 FC-일)을 대상으로 한 사후 백테스트 근거이며, 전사 즉시 확정이 아닌 현장 파일럿 검증용 의사결정 자료입니다.</p>
+        </div>
+
+        <div class="grid-3 reveal">
+          <div class="card">
+            <div class="card-title">문제 정의 <span class="tag tag-red">병목 구조</span></div>
+            <p class="card-sub">성수기(프로모션+명절) 물량은 평시 대비 <strong>1.89배(+88.5%)</strong> 급증하나 계획인원은 <strong>+23.39%</strong> 증원에 그쳐 실제 SLA가 하한선인 <strong>80.00%</strong>까지 하락했습니다.</p>
+            <div class="chart-note">월요일 피크(71,671 units, 결근 8.52%)와 폭염(UPH -3.915, 결근 +3.11%p)이 겹치면 처리 지연이 심화됩니다.</div>
+          </div>
+          <div class="card">
+            <div class="card-title">제약 기준 전환 <span class="tag tag-blue">Every FC-Day ≥ 99%</span></div>
+            <p class="card-sub">전체 물량가중 평균 99% 제약만 적용하면 A안 <strong>82건</strong>, B안 <strong>79건</strong>의 FC-일에서 99% 미달이 발생합니다. 모든 FC-일 ≥ 99% 제약을 적용해 미달 <strong>0건</strong>을 확보했습니다.</p>
+            <div class="chart-note">단, Test 455건 전체 미달 0건을 위해 사후 역산 안전배수(B안 1.224769, 프로모션 1.137543)가 적용되었습니다.</div>
+          </div>
+          <div class="card">
+            <div class="card-title">정책 권고 <span class="tag tag-green">B안 파일럿</span></div>
+            <p class="card-sub">B안(평시 8.5h · 성수기 8.0h)은 A안 대비 평균 계획인원을 <strong>13.7명(-5.38%)</strong> 줄이면서 추정 인건비는 <strong>136.06억 원</strong>(A안 136.26억 대비 -0.154%)입니다.</p>
+            <div class="chart-note">원자료 실제 인건비(113.14억 원) 대비 +20.26% 증가는 기존 프로모션 백로그(242,544개) 해소를 위한 서비스 투자 비용입니다.</div>
+          </div>
+        </div>
+
+        <div class="callout warn reveal">
+          <strong>[해석 주의] 3대 혼동 금지 원칙 (PDF 제1장·제9장·제12장)</strong>
+          ① <strong>대리 SLA vs 실제 SLA:</strong> 99.99%/99.98%는 일일 처리능력 대리지표(<code>capacity_SLA_proxy_pct</code>)이며 실제 현장 SLA(<code>sla_rate_pct</code>) 보장이 아닙니다.<br>
+          ② <strong>B안 평시 8.5h 잔업 구조:</strong> 비용 OLS 모형상 8시간 초과 0.5시간은 잔업 인시(15,715.18원/h)로 산정되므로 "비수기 잔업을 해소한다"고 표현할 수 없습니다.<br>
+          ③ <strong>사후 안전배수 성격:</strong> 1.224769(전체)와 1.137543(프로모션)은 Train OOF 분위수(P90~Max)가 아니라 Test 구간 미달 0건을 맞추기 위해 사후 역산된 값입니다.
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Data & EDA -->
+    <section id="eda" class="section">
+      <div class="container">
+        <div class="section-header reveal">
+          <span class="section-eyebrow">Section 02 · Data Integrity &amp; EDA</span>
+          <h2 class="section-title">데이터 무결성 검증 및 병목 발생 조건 탐색</h2>
+          <p class="section-lead">원자료 <code>P1_fc_workforce_daily (2).csv</code>의 2,730행 × 17열 패널 데이터에서 중복·결측치 0건과 인원 정합성 항등식을 검증하고, 요일·이벤트·날씨별 SLA 하락 조건을 도출했습니다.</p>
+        </div>
+
+        <div class="table-wrap reveal" style="margin-bottom:24px;">
+          <table>
+            <thead>
+              <tr>
+                <th>검증 항목</th>
+                <th>확인 결과 및 산식 정의</th>
+                <th>비고</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>원자료 규모 및 기간</strong></td>
+                <td class="mono">2,730행 × 17열 (2025-01-01 ~ 2026-06-30, 고유 546일)</td>
+                <td><span class="tag tag-green">PASS</span></td>
+              </tr>
+              <tr>
+                <td><strong>센터 균형 패널</strong></td>
+                <td>5개 센터 (FC_광주, FC_대구, FC_부천, FC_이천, FC_천안) 각 546행</td>
+                <td><span class="tag tag-green">PASS</span></td>
+              </tr>
+              <tr>
+                <td><strong>무결성 · 인원 항등식</strong></td>
+                <td class="mono">중복 0건, 결측치 0건, planned_workers = actual_workers + absent_workers (100%)</td>
+                <td><span class="tag tag-green">PASS</span></td>
+              </tr>
+              <tr>
+                <td><strong>날짜 기준 분할</strong></td>
+                <td class="mono">Train: 2025-01-01~2026-03-31 (2,275행) | Test: 2026-04-01~2026-06-30 (455행)</td>
+                <td><span class="tag tag-blue">누수 차단</span></td>
+              </tr>
+              <tr>
+                <td><strong>파생 변수 정의</strong></td>
+                <td class="mono">① temp_ratio = temp_workers / actual_workers &nbsp; ② absent_rate = absent_workers / planned_workers</td>
+                <td>0~1 비율</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="grid-2 reveal">
+          <div class="card">
+            <div class="card-title">차트 1. 요일별 평균 물량 · 파생 결근율 · 물량가중 SLA <span class="tag tag-red">월요일 피크</span></div>
+            <p class="card-sub">요일별 n=390 FC-일. 월요일은 물량 최고(71,671)와 결근율 최고(8.52%)가 겹쳐 SLA가 97.09%로 주중 최저입니다.</p>
+            <div class="chart-wrap"><canvas id="chartWeekday"></canvas></div>
+            <div class="chart-note">주말(토·일) 물량은 47,920~51,386 units로 감소하며 실제 SLA는 98.36~98.59%로 회복됩니다.</div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">차트 2. 이벤트 조합 4종 물량 증가 vs 계획인원 격차 <span class="tag tag-red">SLA 80.00%</span></div>
+            <p class="card-sub">프로모션+명절(n=25) 구간에서 물량은 1.89배(+88.5%) 급증했으나 계획인원은 +23.39% 증원에 그쳤습니다.</p>
+            <div class="chart-wrap"><canvas id="chartEvent"></canvas></div>
+            <div class="chart-note">프로모션만(n=270): 물량 1.42배 · 인원 +15.44% · 단순 SLA 91.06%(가중 90.68%) / 명절만(n=75): 물량 1.32배 · 인원 +5.77% · 단순 SLA 94.78%.</div>
+          </div>
+        </div>
+
+        <div class="card reveal" style="margin-top:20px;">
+          <div class="card-title">차트 3. 날씨 6범주별 파생 결근율 및 물량가중 실제 SLA <span class="tag tag-amber">폭염 SLA 94.99%</span></div>
+          <p class="card-sub">맑음(6.21%)·흐림(6.20%)·비(6.26%) 대비 폭염(9.45%)·한파(9.32%)·눈(9.15%) 등 악천후에서 결근율이 약 3%p 상승합니다.</p>
+          <div class="chart-wrap"><canvas id="chartWeather"></canvas></div>
+          <div class="chart-note"><strong>해석 주의:</strong> 한파(n=171)의 평균 출고 물량이 65,087로 높은 이유는 겨울철 명절·연말 성수기와 겹치는 계절 교란 때문이며, 제5장 OLS에서 통제변수 반영 후 조건부 연관성을 별도 추정했습니다.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Forecast & Simulator -->
+    <section id="model" class="section">
+      <div class="container">
+        <div class="section-header reveal">
+          <span class="section-eyebrow">Section 03 · Forecasting, OLS &amp; Simulator</span>
+          <h2 class="section-title">물량 예측 · 다중선형회귀(OLS) · 실시간 필요인원 시뮬레이터</h2>
+          <p class="section-lead">Train 내부 3-Fold Expanding-Window OOF 검증을 통해 <code>Fourier Log-OLS(k=1)</code>를 채택하고, UPH·결근율·인건비 OLS 계수를 통합한 실시간 산정 엔진을 구현했습니다.</p>
+        </div>
+
+        <div class="grid-2 reveal">
+          <div class="card">
+            <div class="card-title">차트 4. 물량 예측 모델 Train 3-Fold OOF 오차 비교 <span class="tag tag-blue">MAPE 5.75%</span></div>
+            <p class="card-sub">Train 내부 450 FC-일(2026.01~03) OOF 검증 기준. Prophet은 패키지 미설치로 미실행 구분.</p>
+            <div class="chart-wrap"><canvas id="chartModels"></canvas></div>
+            <div class="chart-note">
+              <strong>채택 회귀식:</strong> <code>log(order_units) ~ C(center) + C(dow) + promo_event + holiday_peak + day_index + sin1 + cos1</code> (Test 참고 MAPE 5.46% vs LightGBM 6.34%, Month-Dummy 5.57%).
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">차트 5. UPH · 파생 결근율 OLS 조건부 연관성 <span class="tag tag-green">MaxVIF 1.61</span></div>
+            <p class="card-sub">Train n=2,275 적합. UPH R²=0.4496(DW=2.018), 결근율 R²=0.5108(DW=2.076). 인과효과가 아닌 조건부 연관성.</p>
+            <div class="chart-wrap"><canvas id="chartOls"></canvas></div>
+            <div class="chart-note">폭염은 UPH <strong>-3.915</strong> 하락과 결근율 <strong>+3.11%p</strong> 상승을 동시에 유발하며, 단기비중 +10%p 증가 시 UPH <strong>-0.580</strong>, 결근율 <strong>+0.236%p</strong>와 연관됩니다.</div>
+          </div>
+        </div>
+
+        <div class="callout amber reveal">
+          <strong>[예측 모델 현황] Prophet 미실행 상태 명확 구분 &amp; OOF 안전배수 분포</strong>
+          • <strong>Prophet:</strong> <code>forecast_prophet_lgbm_draft.py</code> 및 <code>motion.html</code>/재현코드에 함수 초안이 포함되어 있으나, 실행 환경의 패키지 미설치/DLL 제한으로 실제 적합을 수행하지 않았으므로 비교 수치에 포함하지 않았습니다(향후 로컬 검증 과제).<br>
+          • <strong>OOF 안전배수 후보(표 4-3):</strong> 점예측치 그대로 투입 시 Train OOF 과소예측 비율이 49.56%에 달해 잔차 분위수를 산출했습니다 — P90(<code>1.096407</code>), P95(<code>1.127425</code>), P97.5(<code>1.149927</code>, Test 6건 미달), P99(<code>1.167419</code>), Max(<code>1.203995</code>). Test 455건 전원 ≥99% 충족에는 사후 최적화 배수(B안 <code>1.224769</code>, A안 <code>1.226302</code>)가 요구되었습니다.
+        </div>
+
+        <!-- Interactive Simulator -->
+        <div class="card reveal" style="margin-top:24px;">
+          <div class="card-title">
+            실시간 센터별 필요인원 · 추정 인건비 시뮬레이터
+            <span class="tag tag-blue">PDF 제6장·제7장 수식 기반</span>
+          </div>
+          <p class="card-sub">센터별 Train 평균 근속·단기비중, 기상, 이벤트, 근무시간 정책(A/B안), 안전배수(B)를 변경하면 필요 계획인원과 회귀식 기반 추정 인건비가 즉시 재계산됩니다.</p>
+
+          <div class="preset-row" style="margin-bottom:16px;">
+            <span style="font-size:0.82rem;font-weight:700;color:var(--text-muted);margin-right:4px;align-self:center;">빠른 시나리오:</span>
+            <button type="button" class="preset-chip" data-sim-scenario="normal">FC_이천 평시 (8.5h, B=1.224769)</button>
+            <button type="button" class="preset-chip" data-sim-scenario="promo">FC_이천 프로모션 (8.0h, B=1.137543)</button>
+            <button type="button" class="preset-chip" data-sim-scenario="heatwave">FC_이천 폭염+프로모션 (06-22 실제 조건)</button>
+          </div>
+
+          <div class="sim-layout">
+            <div class="form-grid">
+              <div class="field full">
+                <label for="simCenter">물류센터 선택 <span id="simCenterMeta" class="mono" style="color:var(--blue);"></span></label>
+                <select id="simCenter">
+                  <option value="FC_이천" selected>FC_이천 (수도권 대형 허브)</option>
+                  <option value="FC_천안">FC_천안 (중부권 대형 허브)</option>
+                  <option value="FC_대구">FC_대구 (영남권 거점)</option>
+                  <option value="FC_부천">FC_부천 (수도권 서부)</option>
+                  <option value="FC_광주">FC_광주 (호남권 거점)</option>
+                </select>
+              </div>
+
+              <div class="field full">
+                <label for="simOrderInput">목표 예측물량 Q̂ (units/일)</label>
+                <div style="display:flex;gap:10px;align-items:center;">
+                  <input type="range" id="simOrderRange" min="20000" max="200000" step="500" value="84774">
+                  <input type="number" id="simOrderInput" min="10000" max="250000" step="100" value="84774" class="mono" style="width:120px;">
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="simWeather">기상 조건 (예보/관측)</label>
+                <select id="simWeather">
+                  <option value="맑음" selected>맑음 (기준)</option>
+                  <option value="흐림">흐림 (UPH +0.03)</option>
+                  <option value="비">비 (UPH -0.08, 결근 +0.10%p)</option>
+                  <option value="폭염">폭염 (UPH -3.915, 결근 +3.11%p)</option>
+                  <option value="한파">한파 (결근 +3.04%p)</option>
+                  <option value="눈">눈 (결근 +3.20%p)</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="simEvent">이벤트 조건</label>
+                <select id="simEvent">
+                  <option value="none" selected>비이벤트 평시 (0, 0)</option>
+                  <option value="promo">대형 프로모션 (1, 0)</option>
+                  <option value="holiday">명절 성수기 (0, 1)</option>
+                  <option value="both">프로모션 + 명절 (1, 1)</option>
+                </select>
+              </div>
+
+              <div class="field full">
+                <label for="simPolicy">근무시간 정책 (H)</label>
+                <select id="simPolicy">
+                  <option value="B_auto" selected>B안 자동 (평시 8.5h / 성수기 8.0h)</option>
+                  <option value="A_80">A안 고정 (전 기간 8.0h)</option>
+                  <option value="B_normal">B안 평시 고정 (8.5h · 잔업 0.5h 포함)</option>
+                </select>
+              </div>
+
+              <div class="field full">
+                <label for="simSafetyInput">안전배수 B (예측오차 방어)</label>
+                <div style="display:flex;gap:10px;align-items:center;">
+                  <input type="range" id="simSafetyRange" min="1.000" max="1.300" step="0.0005" value="1.224769">
+                  <input type="number" id="simSafetyInput" min="1.000" max="1.500" step="0.0001" value="1.224769" class="mono" style="width:120px;">
+                </div>
+                <div class="preset-row">
+                  <button type="button" class="preset-chip" data-b-preset="1.000000">1.000 (무버퍼)</button>
+                  <button type="button" class="preset-chip" data-b-preset="1.127425">1.127425 (OOF P95)</button>
+                  <button type="button" class="preset-chip" data-b-preset="1.137543">1.137543 (프로모션 사후)</button>
+                  <button type="button" class="preset-chip active" data-b-preset="1.224769">1.224769 (B안 사후)</button>
+                  <button type="button" class="preset-chip" data-b-preset="1.226302">1.226302 (A안 사후)</button>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <div class="formula-box">
+                <div style="font-size:0.78rem;color:#94A3B8;font-weight:700;margin-bottom:4px;">LIVE STAFFING ENGINE · 정수 올림 산정식</div>
+                <div class="formula-eq">
+                  <span>N<sub>fc,t</sub> = ⌈</span>
+                  <span class="frac">
+                    <span class="frac-num"><span id="fmQ">84,774</span> × <span id="fmB">1.224769</span></span>
+                    <span class="frac-den"><span id="fmUph">38.28</span> × <span id="fmH">8.5</span> × <span id="fmAbs">0.9390</span></span>
+                  </span>
+                  <span>⌉ = <span id="fmRes" style="color:#34D399;">340명</span></span>
+                </div>
+                <div style="font-size:0.76rem;color:#CBD5E1;border-top:1px solid rgba(148,163,184,0.22);padding-top:8px;">
+                  인건비 OLS(R²=0.999655): <span class="mono">126,418.62 × 예상출근 + 15,715.18 × (예상출근 × max(0, H − 8))</span>
+                </div>
+              </div>
+
+              <div class="sim-results">
+                <div class="sim-metric primary">
+                  <div class="sim-metric-label">권고 계획인원 (N)</div>
+                  <div class="sim-metric-val" id="outWorkers">-</div>
+                  <div class="sim-metric-sub" id="outWorkersSub">-</div>
+                </div>
+                <div class="sim-metric">
+                  <div class="sim-metric-label">예상 출근인원</div>
+                  <div class="sim-metric-val" id="outActual">-</div>
+                  <div class="sim-metric-sub" id="outActualSub">-</div>
+                </div>
+                <div class="sim-metric">
+                  <div class="sim-metric-label">예상 UPH</div>
+                  <div class="sim-metric-val" id="outUph">-</div>
+                  <div class="sim-metric-sub" id="outUphSub">-</div>
+                </div>
+                <div class="sim-metric">
+                  <div class="sim-metric-label">예상 결근율</div>
+                  <div class="sim-metric-val" id="outAbs">-</div>
+                  <div class="sim-metric-sub" id="outAbsSub">-</div>
+                </div>
+                <div class="sim-metric">
+                  <div class="sim-metric-label">적용 근무시간 (H)</div>
+                  <div class="sim-metric-val" id="outHours">-</div>
+                  <div class="sim-metric-sub" id="outHoursSub">-</div>
+                </div>
+                <div class="sim-metric">
+                  <div class="sim-metric-label">일 추정 인건비</div>
+                  <div class="sim-metric-val" id="outCost" style="font-size:1.1rem;">-</div>
+                  <div class="sim-metric-sub" id="outCostSub">-</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5 Center Baseline Table (표 6-1) -->
+        <div class="table-wrap reveal" style="margin-top:20px;">
+          <table>
+            <thead>
+              <tr>
+                <th>센터 (표 6-1)</th>
+                <th class="num">Train 평균 근속</th>
+                <th class="num">Train 단기비중</th>
+                <th class="num">평시·맑음 기준 UPH</th>
+                <th class="num">평시·맑음 기준 결근율</th>
+                <th class="num">폭염·비이벤트 UPH</th>
+                <th class="num">폭염·비이벤트 결근율</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>FC_광주</strong></td><td class="num">13.51개월</td><td class="num">37.17%</td><td class="num">38.49</td><td class="num">5.92%</td><td class="num">34.58</td><td class="num">9.03%</td></tr>
+              <tr><td><strong>FC_대구</strong></td><td class="num">13.37개월</td><td class="num">37.14%</td><td class="num">38.32</td><td class="num">6.00%</td><td class="num">34.40</td><td class="num">9.12%</td></tr>
+              <tr><td><strong>FC_부천</strong></td><td class="num">13.44개월</td><td class="num">37.13%</td><td class="num">38.37</td><td class="num">5.93%</td><td class="num">34.46</td><td class="num">9.04%</td></tr>
+              <tr><td><strong>FC_이천</strong></td><td class="num">13.37개월</td><td class="num">37.72%</td><td class="num">38.28</td><td class="num">6.10%</td><td class="num">34.37</td><td class="num">9.21%</td></tr>
+              <tr><td><strong>FC_천안</strong></td><td class="num">13.26개월</td><td class="num">37.55%</td><td class="num">38.21</td><td class="num">5.98%</td><td class="num">34.30</td><td class="num">9.10%</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Policy & Promotion -->
+    <section id="policy" class="section">
+      <div class="container">
+        <div class="section-header reveal">
+          <span class="section-eyebrow">Section 04 · Policy Comparison &amp; Promotion Plan</span>
+          <h2 class="section-title">A/B 근무시간 정책 비교 · 프로모션 35 FC-일 상세 계획</h2>
+          <p class="section-lead">전체 평균 99% 제약과 모든 FC-일 ≥ 99% 제약을 비교하고, Test 기간 대형 프로모션 주간(2026-06-22~28)의 센터별·일자별 권고 인력을 제시합니다.</p>
+        </div>
+
+        <div class="grid-2 reveal">
+          <div class="card">
+            <div class="card-title">차트 6. 제약 조건 및 A/B 정책 비교 <span class="tag tag-green">미달 82·79건 → 0건</span></div>
+            <p class="card-sub">Test 455 FC-일 기준. 전원 ≥ 99% 제약에서 B안은 A안 대비 계획인원 5.38%(13.7명) 감축, 추정 인건비는 0.154% 낮음.</p>
+            <div class="chart-wrap"><canvas id="chartPolicy"></canvas></div>
+            <div class="chart-note">동일 안전배수(1.226302) 고정 민감도 분석에서도 B안은 평균 계획인원을 240.8명(-5.26%)으로 감축하며 862,356h의 총 노동시간을 유지합니다.</div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">차트 7. 프로모션 주간 5개 센터별 기존 vs B안 권고 인원 <span class="tag tag-amber">평균 +107.5명</span></div>
+            <p class="card-sub">안전배수 B=1.137543, H=8.0h 적용. FC_이천은 일평균 299.6명 → 463.7명(+164.1명) 증원이 필요합니다.</p>
+            <div class="chart-wrap"><canvas id="chartPromoCenters"></canvas></div>
+            <div class="chart-note">전체 35 FC-일 평균 기존 214.2명 → 권고 321.6명(+107.5명), 7일간 회귀식 추정 인건비 합계는 1,298,354,603원입니다.</div>
+          </div>
+        </div>
+
+        <div class="card reveal" style="margin-top:20px;">
+          <div class="card-title">차트 8. 원자료 실제 관측 vs B안 모형 대리지표 분리 비교 <span class="tag tag-red">직접 차감 금지</span></div>
+          <p class="card-sub">실제 관측 SLA(88.46%, <code>sla_rate_pct</code>)와 모형 처리능력 대리지표(99.98%, <code>capacity_SLA_proxy_pct</code>)는 산식과 전제가 다르므로 분리 표기합니다.</p>
+          <div class="chart-wrap"><canvas id="chartProxyActual"></canvas></div>
+          <div class="chart-note">
+            <strong>경영학적 해석:</strong> Test 전체 B안 추정 인건비(136.06억)가 실제(113.14억)보다 +20.26% 높은 이유는 비효율이 아니라, 기존 인력 부족으로 발생하던 백로그(288,342개 중 84.1%인 242,544개가 프로모션 35건에 집중)를 방어하기 위한 서비스 투자 비용입니다.
+          </div>
+        </div>
+
+        <div class="callout reveal">
+          <strong>[표 9-1 요약] 원자료 실제 관측 vs B안 모형 산출 대리지표</strong>
+          • <strong>전체 Test (455 FC-일):</strong> 실제 물량가중 SLA <code>98.46%</code> / 실제 백로그 <code>288,342개</code> / 실제 인건비 <code>11,313,709,326원</code> &nbsp;vs&nbsp; 모형 대리 SLA <code>99.9950%</code> / 모형 백로그 추정 <code>1,337개</code> / 추정 인건비 <code>13,605,513,092원 (+20.26%)</code><br>
+          • <strong>프로모션 주간 (35 FC-일):</strong> 실제 물량가중 SLA <code>88.46%</code> / 실제 백로그 <code>242,544개</code> / 실제 인건비 <code>1,088,001,523원</code> &nbsp;vs&nbsp; 모형 대리 SLA <code>99.9800%</code> / 모형 백로그 추정 <code>542개</code> / 추정 인건비 <code>1,298,354,603원 (+19.33%)</code>
+        </div>
+
+        <!-- 35 FC-day Promotion Table -->
+        <div class="card reveal" style="margin-top:24px;">
+          <div class="card-title">
+            부록 표 15-2. 프로모션 주간(2026-06-22~28) 35 FC-일 B안 상세 인력계획표
+            <span class="tag tag-navy">안전배수 B=1.137543 · H=8.0h</span>
+          </div>
+          <p class="card-sub">*날씨는 Test 구간 사후 관측치(actual_weather_hindsight)이며, 실제 운영 시 기상예보로 대체해 재산정해야 합니다. 폭염일은 적색 하이라이트 표시됩니다.</p>
+
+          <div class="filter-bar">
+            <div class="pill-group">
+              <button type="button" class="pill-btn active" data-promo-center="ALL">전체 (35건)</button>
+              <button type="button" class="pill-btn" data-promo-center="FC_광주">FC_광주 (7)</button>
+              <button type="button" class="pill-btn" data-promo-center="FC_대구">FC_대구 (7)</button>
+              <button type="button" class="pill-btn" data-promo-center="FC_부천">FC_부천 (7)</button>
+              <button type="button" class="pill-btn" data-promo-center="FC_이천">FC_이천 (7)</button>
+              <button type="button" class="pill-btn" data-promo-center="FC_천안">FC_천안 (7)</button>
+            </div>
+            <button type="button" id="toggleHeatOnly" class="pill-btn">🔥 폭염일만 보기</button>
+          </div>
+
+          <div id="promoFilterSummary" class="chart-note" style="margin-top:0;margin-bottom:12px;"></div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>일자</th>
+                  <th>센터</th>
+                  <th>날씨*</th>
+                  <th class="num">실물량</th>
+                  <th class="num">예측량</th>
+                  <th class="num">기존</th>
+                  <th class="num">권고</th>
+                  <th class="num">증원</th>
+                  <th class="num">예측 UPH</th>
+                  <th class="num">예측결근</th>
+                  <th class="num">실 SLA</th>
+                  <th class="num">대리 SLA</th>
+                  <th class="num">추정비용</th>
+                </tr>
+              </thead>
+              <tbody id="promo35Body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Roadmap & Limitations -->
+    <section id="roadmap" class="section">
+      <div class="container">
+        <div class="section-header reveal">
+          <span class="section-eyebrow">Section 05 · Pilot Execution &amp; Governance</span>
+          <h2 class="section-title">실행 권고안, 분석의 한계 및 수치 검수 체계</h2>
+          <p class="section-lead">전사 일괄 도입 전 주요 거점(FC_이천·FC_천안 등)과 프로모션 1주간 파일럿을 우선 수행하고, 9대 계측 로그와 6대 분석 한계를 기반으로 단계적 확대를 권고합니다.</p>
+        </div>
+
+        <div class="grid-3 reveal" style="margin-bottom:24px;">
+          <div class="card">
+            <div class="card-title">1단계 · 인력 산정 표준화 <span class="tag tag-blue">엔진 구축</span></div>
+            <p class="card-sub">고정 UPH 38을 폐기하고 <code>Fourier Log-OLS + UPH/결근율 OLS + ceil</code> 엔진을 표준 의사결정 도구로 도입합니다.</p>
+          </div>
+          <div class="card">
+            <div class="card-title">2단계 · KPI 제약 기준 개편 <span class="tag tag-green">품질 관리</span></div>
+            <p class="card-sub">평균 SLA와 함께 <strong>"센터별·일자별 목표 미달 FC-일 건수"</strong>를 필수 KPI로 병기하여 평균의 함정을 제거합니다.</p>
+          </div>
+          <div class="card">
+            <div class="card-title">3단계 · B안 파일럿 &amp; 롤백 <span class="tag tag-amber">위험 통제</span></div>
+            <p class="card-sub">주요 거점 파일럿 중 실제 <code>sla_rate_pct</code> 하락, 잔업·결근율 악화 시 즉시 재조정하는 롤백(Rollback) 기준을 사전에 명문화합니다.</p>
+          </div>
+        </div>
+
+        <div class="card reveal">
+          <div class="filter-bar" style="margin-bottom:16px;">
+            <div class="pill-group">
+              <button type="button" class="pill-btn active" data-gov-tab="pilot">파일럿 9대 계측 로그 (표 10-1)</button>
+              <button type="button" class="pill-btn" data-gov-tab="limits">6대 한계 · 우선순위 (제11장)</button>
+              <button type="button" class="pill-btn" data-gov-tab="qa">19개 검수 · 혼동 방지 (표 12-1·2)</button>
+            </div>
+          </div>
+
+          <div data-gov-panel="pilot">
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>수집 영역</th><th>세부 계측 항목 및 활용 목적 (원자료 미포함 변수 포함)</th></tr></thead>
+                <tbody>
+                  <tr><td><strong>① 수요·계획 로그</strong></td><td>사전 계획물량(forecast_order_units), 실제 주문물량(order_units), 시간대별 주문 유입·마감(Cut-off) 분포</td></tr>
+                  <tr><td><strong>② 인력·근태 로그</strong></td><td>기존 계획인원, 재산출 권고인원(required_plan_workers), 실제 출근(actual_workers), 결근·지각·조퇴, 단기근로자 비중</td></tr>
+                  <tr><td><strong>③ 공정별 생산성</strong></td><td>입고·피킹·패킹·출고 공정별 및 시간대별 실제 처리량과 실제 units_per_hour</td></tr>
+                  <tr><td><strong>④ 근무·잔업·비용</strong></td><td>계획 근무시간(H), 실제 근무시간, 잔업 인시(overtime_hours_per_worker), 정규/단기 구분 실제 지급 인건비</td></tr>
+                  <tr><td><strong>⑤ 서비스·백로그</strong></td><td>실제 당일 출고율(sla_rate_pct), 이월 미처리 물량(backlog_units), 지연 사유 코드</td></tr>
+                  <tr><td><strong>⑥ 기상 예보·실황</strong></td><td>계획 확정 시점의 기상청 예보(발표시각 포함: 기온·강수·적설·특보)와 당일 실제 관측 날씨</td></tr>
+                  <tr><td><strong>⑦ 통근·셔틀 로그</strong></td><td>통근 셔틀버스 출발·도착 지연 시간, 탑승률, 주요 거점 교통 정체 여부</td></tr>
+                  <tr><td><strong>⑧ 설비·도크 병목</strong></td><td>소터(Sorter)·컨베이어 가동률 및 정지 시간, 포장라인 병목, 출고 도크·상차 차량 대기 시간</td></tr>
+                  <tr><td><strong>⑨ 물량 난이도</strong></td><td>주문라인(Order Line) 수, SKU 다양성, 대형·중량물·파손주의 상품 비중</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div data-gov-panel="limits" style="display:none;">
+            <div class="grid-2">
+              <div class="callout"><strong>1) 사후 백테스트 &amp; 완전 블라인드 한계</strong>Test 구간(2026.04~06)은 이미 관측된 과거이며 초안에서도 노출된 참고치이므로 2026년 7월 이후 전향적 실시간 검증이 필요합니다.</div>
+              <div class="callout"><strong>2) 사후 실제 날씨 입력 한계</strong>Test 백테스트에는 사후 관측 실제 날씨가 입력되었습니다. 실제 운영 시점에는 기상청 예보 오차 민감도를 검증해야 합니다.</div>
+              <div class="callout warn"><strong>3) 처리능력 대리 SLA의 구조적 한계</strong><code>capacity_SLA_proxy_pct</code>는 시간대별 주문 집중, 공정 병목, 전일 이월 백로그, 설비 고장을 반영하지 못해 실제 <code>sla_rate_pct</code>를 대체할 수 없습니다.</div>
+              <div class="callout warn"><strong>4) 회귀식 추정 인건비 &amp; 8.5h 노무 검토</strong>정규/단기 임금 차등, 야간·휴일 수당, 셔틀·식대 등이 미반영이며, B안 평시 8.5h는 교대제·휴게시간·주 52시간제 노무 검토가 필수입니다.</div>
+              <div class="callout amber" style="grid-column:1 / -1;">
+                <strong>5~6) 결근율 모형 진단 경고 &amp; PuLP 심화 최적화 미수행 명시</strong>
+                결근율 OLS는 잔차 정규성(JB p=2.50e-9)·등분산성(BP p=0.00342) 경고가 있습니다. 또한 선택 심화 과제인 <strong>PuLP 기반 센터 간 인력 재배치 및 정규·단기 믹스 최적화(LP)</strong>는 실제 solver를 실행하지 않았으므로 수행한 것처럼 간주하지 않으며 향후 과제로 제안합니다.<br>
+                <strong>수집 우선순위:</strong> ① 시간대별 물량·공정별 UPH → ② 설비 정지·도크 처리량 → ③ 교대·셔틀·교통 로그 → ④ SKU·주문 난이도 → ⑤ 작업자별 숙련도·고용형태별 임금.
+              </div>
+            </div>
+          </div>
+
+          <div data-gov-panel="qa" style="display:none;">
+            <div class="table-wrap" style="margin-bottom:16px;">
+              <table>
+                <thead><tr><th>검수 영역</th><th>검증 기준 및 산출 수치 (19개 항목 중 핵심)</th><th>판정</th></tr></thead>
+                <tbody>
+                  <tr><td><strong>원자료 규모·기간</strong></td><td class="mono">2,730행 × 17열 (5개 FC × 546일, 2025-01-01~2026-06-30)</td><td><span class="tag tag-green">PASS</span></td></tr>
+                  <tr><td><strong>데이터 무결성·항등식</strong></td><td class="mono">중복 키 0건, NaN 0건, planned = actual + absent 100% 성립</td><td><span class="tag tag-green">PASS</span></td></tr>
+                  <tr><td><strong>시계열 분할·OOF</strong></td><td class="mono">Train 2,275행(~03-31) / Test 455행(04-01~06-30) | Fourier OOF MAPE 5.75%</td><td><span class="tag tag-green">PASS</span></td></tr>
+                  <tr><td><strong>제약 충족·비용 분리</strong></td><td class="mono">B안(1.224769)·A안(1.226302) 미달 0건 | 프로모션(1.137543) +107.5명 | 실제 113.14억 vs 추정 136.06억</td><td><span class="tag tag-green">PASS</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>점검 대상</th><th>원자료 변수 vs 모형 산출 변수</th><th>보고서 작성 시 혼동 금지 원칙 (표 12-2)</th></tr></thead>
+                <tbody>
+                  <tr><td><strong>요청 물량</strong></td><td class="mono">order_units / forecast_order_units</td><td>실제 관측 물량과 Fourier 예측 물량을 동일 열에 합치지 않음</td></tr>
+                  <tr><td><strong>계획 인원</strong></td><td class="mono">planned_workers / required_plan_workers</td><td>기존 경험 기반 계획인원과 공식 재산출 권고인원을 명확히 구분</td></tr>
+                  <tr><td><strong>단기 근로자</strong></td><td class="mono">temp_workers / temp_ratio</td><td>단기 인원 수(명)와 출근자 대비 비중(0~1)을 혼용하지 않음</td></tr>
+                  <tr><td><strong>백로그 · SLA</strong></td><td class="mono">sla_rate_pct / capacity_SLA_proxy_pct</td><td>실제 관측 SLA(88.46%)와 처리능력 대리지표(99.98%)를 전후 효과로 오독 금지</td></tr>
+                  <tr><td><strong>일 인건비 · H</strong></td><td class="mono">labor_cost_krw / estimated_labor_cost_krw</td><td>실제 지급액과 회귀식 추정 인건비 분리 표기, B안 8.5h를 잔업 해소로 표현 금지</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+    </div>
+
+    <!-- 6. 60-Second Motion Briefing -->
+    <section id="motion" class="section motion-section">
+      <div class="container">
+        <div class="section-header reveal">
+          <span class="section-eyebrow" style="color:#38BDF8;">Section 06 · Interactive 60s Motion Briefing</span>
+          <h2 class="section-title">60초 FHD 모션 브리핑 플레이어 (S1 ~ S5)</h2>
+        </div>
+
+        <div class="motion-frame-card reveal">
+          <div class="motion-toolbar">
+            <div class="mono" id="motionStatus" style="font-size:0.86rem;color:#38BDF8;font-weight:700;">Scene 1/5 · 00:00 / 01:00 (대기)</div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;">
+              <button type="button" id="inlineMuteBtn" class="btn btn-outline-light" style="padding:6px 12px;font-size:0.82rem;">음소거</button>
+              <button type="button" id="inlineStopBtn" class="btn btn-outline-light" style="padding:6px 12px;font-size:0.82rem;">■ 정지·초기화</button>
+              <button type="button" id="openTheaterBtn" class="btn btn-primary" style="padding:6px 14px;font-size:0.82rem;">⛶ 극장 모드로 보기</button>
+              <a href="motion.html" target="_blank" rel="noopener" class="btn btn-outline-light" style="padding:6px 12px;font-size:0.82rem;">↗ 단독 창 열기</a>
+            </div>
+          </div>
+          <div class="motion-iframe-wrap">
+            <iframe id="motionInlineFrame" src="motion.html" title="쿠팡 FC 인력계획 최적화 60초 모션 브리핑" allow="autoplay"></iframe>
+          </div>
+        </div>
+      </div>
+    </section>
+    <!-- 7. Report E-Book Standalone View -->
+    <section id="ebook" class="section ebook-section">
+      <div class="container">
+        <div class="ebook-frame-card reveal">
+          <div class="ebook-toolbar">
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+              <span class="tag tag-blue" style="background:rgba(59,130,246,0.18);color:#93C5FD;">E-BOOK VIEWER</span>
+              <strong style="color:#F8FAFC;font-size:0.98rem;">쿠팡 FC 인력계획 최적화 보고서 (26p)</strong>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <button type="button" id="ebookBackBtn" class="btn btn-outline-light" style="padding:6px 14px;font-size:0.84rem;">← 보고서 목록으로</button>
+              <a href="ebook.html" target="_blank" rel="noopener" class="btn btn-outline-light" style="padding:6px 12px;font-size:0.84rem;">↗ 새 창 열기</a>
+            </div>
+          </div>
+          <div class="ebook-iframe-wrap">
+            <iframe id="ebookInlineFrame" data-src="ebook.html" title="쿠팡 FC 인력계획 최적화 보고서 E-Book" allow="fullscreen"></iframe>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Fixed Floating BGM Controller -->
+  <audio id="siteBgmAudio" src="BGM.mp3" loop preload="auto"></audio>
+  <aside id="bgmPlayer" class="bgm-player" aria-label="배경음악 컨트롤러">
+    <button type="button" id="bgmToggleBtn" class="bgm-icon-btn" title="재생/일시정지" aria-label="BGM 재생/일시정지">▶</button>
+    <div class="bgm-status-wrap">
+      <span id="bgmDot" class="bgm-dot waiting" aria-hidden="true"></span>
+      <span id="bgmStatusText" class="bgm-status-text">클릭 시 BGM 재생</span>
+    </div>
+    <button type="button" id="bgmMuteBtn" class="bgm-icon-btn" title="음소거" aria-label="음소거">🔊</button>
+    <input type="range" id="bgmVolumeRange" class="bgm-volume" min="0" max="100" value="35" aria-label="BGM 볼륨 조절">
+    <span id="bgmVolumeVal" class="bgm-vol-val mono">35%</span>
+  </aside>
+
+  <!-- Theater Fullscreen Modal -->
+  <div id="theaterModal" class="modal" role="dialog" aria-modal="true" aria-label="60초 모션 브리핑 극장 모드">
+    <div class="modal-head container">
+      <div style="font-weight:700;">▶ 쿠팡 FC 인력계획 최적화 — 60초 모션 브리핑 (극장 모드)</div>
+      <button type="button" id="closeTheaterBtn" class="btn btn-outline-light" style="padding:6px 14px;">✕ 닫기 (ESC)</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-stage-box">
+        <iframe id="motionModalFrame" title="60초 모션 브리핑 극장 모드 플레이어" allow="autoplay"></iframe>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <div class="container">
+      <div><strong>쿠팡 FC 인력계획 최적화 프로젝트</strong> · 한림대학교 경영학과 「AI 스마트워크」 PBL 1</div>
+      <div style="margin-top:6px;">근거 자료: <code>P1_fc_workforce_daily (2).csv</code> (2,730행 × 17열) · <code>쿠팡_FC_인력계획_최적화_20237061이찬경.pdf</code> · <code>motion.html</code></div>
+    </div>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/simulator.js"></script>
+  <script src="js/motion-embed.js"></script>
+  <script src="js/bgm.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
