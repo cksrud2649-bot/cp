@@ -427,7 +427,7 @@ body.ebook-view #ebook {
 .bgm-player {
   position: fixed;
   right: 20px;
-  bottom: 20px;
+  top: 80px;
   z-index: 950;
   display: flex;
   align-items: center;
